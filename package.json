@@ -15,6 +15,7 @@
     "build:server": "tsc",
     "postinstall": "npm --prefix client ci --include=dev",
     "test": "node --import tsx --test tests/*.test.mjs",
+    "test:mongo": "node --import tsx --test tests/integration/mongo.test.mjs",
     "demo:init": "node automation/setup.mjs",
     "demo:up": "docker compose --env-file .env.demo up --build -d --wait",
     "demo:run": "docker compose --env-file .env.demo exec -T bot node dist/scripts/demo.js",
@@ -33,7 +34,7 @@
   "dependencies": {
     "dotenv": "^18.0.1",
     "express": "^5.2.1",
-    "mongoose": "^9.10.1",
+    "mongoose": "^9.13.6",
     "resend": "^6.30.0"
   }
 }

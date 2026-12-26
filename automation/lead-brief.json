@@ -11,9 +11,11 @@
       "typeVersion": 2,
       "position": [0, 0],
       "webhookId": "730446b2-7740-42b0-8925-3e29bcfe6e53",
+      "credentials": { "httpHeaderAuth": { "id": "LeadBriefHeader01", "name": "Bot local" } },
       "parameters": {
         "httpMethod": "POST",
         "path": "lead-brief",
+        "authentication": "headerAuth",
         "responseMode": "lastNode",
         "responseData": "firstEntryJson",
         "options": {}
@@ -33,9 +35,22 @@
         "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:1.5b', stream: false, system: 'Eres asesor de orientación profesional. Devuelve JSON en español. El campo resumen es una oración afirmativa en tercera persona que describe el servicio solicitado y la situación laboral, sin inferir otros datos. El campo pregunta es una pregunta breve dirigida al cliente en segunda persona sobre un dato que falta. Sin enlaces, datos personales ni promesas. Ejemplo de salida para consultoría: resumen = La persona trabaja por cuenta propia y solicita consultoría de gestión. pregunta = ¿Qué aspecto de tu negocio quieres mejorar?', prompt: JSON.stringify({ servicio: $json.body.servicio, situacion: $json.body.situacion }), options: { temperature: 0, num_predict: 180 }, format: { type: 'object', properties: { resumen: { type: 'string' }, pregunta: { type: 'string' } }, required: ['resumen','pregunta'], additionalProperties: false } }) }}",
         "options": { "timeout": 85000 }
       }
+    },
+    {
+      "id": "971a86b4-e6a8-4819-adbd-7c28b4ef6c71",
+      "name": "Respuesta para el asesor",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [600, 0],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({ done: $json.done, done_reason: $json.done_reason, response: $json.response }) }}",
+        "options": {}
+      }
     }
   ],
   "connections": {
-    "Consulta": { "main": [[{ "node": "Ollama", "type": "main", "index": 0 }]] }
+    "Consulta": { "main": [[{ "node": "Ollama", "type": "main", "index": 0 }]] },
+    "Ollama": { "main": [[{ "node": "Respuesta para el asesor", "type": "main", "index": 0 }]] }
   }
 }

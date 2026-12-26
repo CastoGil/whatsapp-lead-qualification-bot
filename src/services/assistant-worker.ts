@@ -1,22 +1,30 @@
+import { randomUUID } from "node:crypto";
 import { LeadModel } from "../models/lead.model.js";
 import { prepararGuia } from "./assistant.js";
 
+const RESERVA_MS = 120_000;
+
 // A single atomic claim per worker. Expired leases recover after a crash.
 export async function procesarPendiente() {
-  const lease = new Date(Date.now() + 120000);
+  const ahora = new Date();
+  const reserva = randomUUID();
   const lead = await LeadModel.findOneAndUpdate(
-    { procesarDesde: { $lte: new Date() } },
-    { $set: { procesarDesde: lease } },
+    { procesarDesde: { $lte: ahora } },
+    { $set: { procesarDesde: new Date(ahora.getTime() + RESERVA_MS), reservaAsistencia: reserva } },
     { sort: { procesarDesde: 1 }, returnDocument: "after" }
   ).exec();
   if (!lead) return false;
   const asistencia = await prepararGuia(lead.datos);
-  await LeadModel.updateOne(
-    { _id: lead._id, procesarDesde: lease },
-    { $set: { asistencia, actualizadoEn: new Date() }, $unset: { procesarDesde: 1 } },
+  const completadoEn = new Date();
+  const resultado = await LeadModel.updateOne(
+    { _id: lead._id, reservaAsistencia: reserva, procesarDesde: { $gt: completadoEn } },
+    {
+      $set: { asistencia, actualizadoEn: completadoEn },
+      $unset: { procesarDesde: 1, reservaAsistencia: 1 }
+    },
     { runValidators: true }
   ).exec();
-  return true;
+  return resultado.modifiedCount === 1;
 }
 
 export function iniciarAsistente() {

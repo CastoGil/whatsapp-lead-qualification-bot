@@ -16,7 +16,7 @@ npm run demo:up
 npm run demo:run
 ```
 
-1. El primer comando crea `.env.demo` con secretos aleatorios y se ejecuta una sola vez. Conservá ese archivo fuera del repositorio. No reemplaces los secretos mientras uses el mismo volumen.
+1. El primer comando crea `.env.demo` con secretos aleatorios. Si venís de una versión anterior, podés repetirlo para agregar la credencial de n8n conservando las claves existentes. Conservá ese archivo fuera del repositorio.
 2. Abrí [el panel local](http://localhost:3000/admin/) con usuario `admin` y la contraseña `DEMO_ADMIN_PASSWORD` de ese archivo.
 3. Buscá **Alex Demo**. El último comando recorre la conversación con datos ficticios, espera el resultado persistido y falla si solo recibió una plantilla. No requiere una cuenta de WhatsApp. En el panel, el botón de WhatsApp abre un enlace externo y no es necesario para la demo.
 4. Para detener los servicios conservando los datos, ejecutá `npm run demo:down`. Para reiniciar, repetí únicamente los dos últimos comandos del bloque.
@@ -46,9 +46,9 @@ flowchart TD
 ```
 
 - **Persistencia.** El alta del lead y la marca de trabajo pendiente se guardan en la misma operación. La clave única combina teléfono e inicio de conversación. El procesamiento se activa solo para altas nuevas con `LOCAL_AI=true`.
-- **Recuperación.** Un proceso reserva una consulta por vez en MongoDB. Si se interrumpe, la reserva vence tras 120 segundos. Una respuesta tardía no puede sobrescribir otra reserva. La conversación no espera la inferencia.
+- **Recuperación.** Un proceso reserva una consulta por vez en MongoDB. Si se interrumpe, la reserva vence tras 120 segundos. El resultado solo se guarda si el identificador de su reserva sigue siendo el mismo y el plazo sigue vigente. Los plazos se calculan con el reloj de cada trabajador. La conversación no espera la inferencia.
 - **Privacidad.** El backend solo acepta dos valores del menú para n8n, servicio y situación laboral. Excluye teléfono, nombre, edad, país, duración del desempleo y texto libre. La base y el panel sí contienen los datos originales.
-- **Control.** n8n solicita JSON a Ollama. TypeScript comprueba estructura, longitud y contenido. Si falla la red, vence el plazo de 90 segundos o la salida es inválida, se almacena una plantilla identificada. El asesor conserva la decisión.
+- **Control.** El webhook interno exige una credencial propia y devuelve tres campos de la respuesta de Ollama. TypeScript limita el cuerpo a 16 KiB y comprueba estructura, longitud y contenido. Si falla la red, vence el plazo de 90 segundos o la salida es inválida, se almacena una plantilla identificada. El asesor conserva la decisión.
 - **Aislamiento.** Solo se publica el panel y la API en localhost. MongoDB, n8n y la inferencia operan en una red interna. El servicio de descarga del modelo finaliza antes de iniciar Ollama. La demo omite los envíos de WhatsApp y Resend. El flujo de n8n se importa desde el archivo versionado en cada arranque.
 - **Alcance.** Es una demo de desarrollo. Para exponer un webhook real, verificá primero la firma de Meta, la deduplicación de eventos y la política de conservación de datos. No expongas el webhook interno de n8n a Internet.
 
@@ -62,7 +62,13 @@ npm --prefix client run lint
 npm run build
 ```
 
-La suite usa el servidor HTTP local y dobles de MongoDB y de inferencia. Comprueba autenticación, estados, privacidad, errores, validación de salida y reserva concurrente. La prueba de integración con los servicios reales es `npm run demo:run` tras iniciar Compose. Las pruebas automáticas no usan las credenciales de Meta.
+`npm test` usa el servidor HTTP local y dobles de MongoDB e inferencia. La suite de integración ejecuta las operaciones reales de MongoDB y sustituye la inferencia por respuestas controladas. Verifica altas concurrentes, reserva exclusiva, recuperación después de la caída de un trabajador y descarte de respuestas tardías. Arrancá una instancia desechable en localhost y ejecutá:
+
+```sh
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm run test:mongo
+```
+
+La suite usa y elimina una base con nombre aleatorio. `npm run demo:run`, después de iniciar Compose, verifica el rechazo del webhook sin una credencial y el recorrido completo con n8n, Ollama y MongoDB. Las pruebas automáticas no usan las credenciales de Meta.
 
 ## Configuración independiente del canal real
 

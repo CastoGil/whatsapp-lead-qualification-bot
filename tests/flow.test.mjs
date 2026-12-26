@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 Object.assign(process.env, {
-  LOCAL_DEMO:'true', LOCAL_AI:'true', MONGODB_URI:'mongodb://localhost:27017',
+  LOCAL_DEMO:'true', LOCAL_AI:'true', LOCAL_AI_WEBHOOK_TOKEN:'token-de-prueba', MONGODB_URI:'mongodb://localhost:27017',
   MONGODB_USERNAME:'fake', MONGODB_PASSWORD:'fake', MONGODB_DB_NAME:'sandbox_leads',
   ADMIN_USERNAME:'demo', ADMIN_PASSWORD:'test', ADMIN_SESSION_SECRET:'x'.repeat(48),
   WHATSAPP_ACCESS_TOKEN:'dummy', WHATSAPP_PHONE_NUMBER_ID:'dummy', VERIFY_TOKEN:'dummy'
@@ -30,6 +30,7 @@ test('API privada, inicio de sesión y guía serializada', async t => {
   await doc.validate();
   t.mock.method(LeadModel,'find',()=>({sort:()=>({limit:()=>({exec:async()=>[doc]})})}));
   const result = await fetch(url+'/leads',{headers:{cookie}});
+  assert.equal(result.headers.get('cache-control'), 'no-store');
   assert.equal((await result.json()).leads[0].asistencia.origen,'plantilla');
 });
 test('demo sin solicitudes a Meta',async t=>{
@@ -37,7 +38,7 @@ test('demo sin solicitudes a Meta',async t=>{
   assert.equal(await enviarMensajeTexto({destinatario:'000',texto:'Hola'}),'simulado');
   assert.equal(spy.mock.callCount(),0);
 });
-test('conversación completa, persistencia y reserva del trabajo sin duplicar',async t=>{
+test('conversación completa, persistencia y preparación diferida de la guía',async t=>{
   let conversacion, lead, filtro, cambio;
   const query = valor => ({lean:()=>({exec:async()=>valor})});
   t.mock.method(ConversacionModel,'findOne',()=>query(conversacion));
@@ -51,11 +52,15 @@ test('conversación completa, persistencia y reserva del trabajo sin duplicar',a
       await lead.validate();
       return lead;
     }
-    if(lead.procesarDesde > new Date()) return null;
     lead.procesarDesde = op.$set.procesarDesde;
+    lead.reservaAsistencia = op.$set.reservaAsistencia;
     return lead;
   }}));
-  t.mock.method(LeadModel,'updateOne',(where,op)=>({exec:async()=>{filtro=where;cambio=op;}}));
+  t.mock.method(LeadModel,'updateOne',(where,op)=>({exec:async()=>{
+    filtro=where;
+    cambio=op;
+    return { modifiedCount: 1 };
+  }}));
   const peticiones=t.mock.method(globalThis,'fetch',async()=>Response.json({
     done:true,response:JSON.stringify({resumen:'Quiere adaptar su CV.',pregunta:'¿Qué puesto busca?'})
   }));
@@ -66,9 +71,10 @@ test('conversación completa, persistencia y reserva del trabajo sin duplicar',a
   assert.equal(guardar.mock.callCount(),1);
   assert.equal(peticiones.mock.callCount(),0);
   assert.ok(lead.procesarDesde instanceof Date);
-  assert.deepEqual(await Promise.all([procesarPendiente(),procesarPendiente()]),[true,false]);
+  assert.equal(await procesarPendiente(),true);
   assert.equal(peticiones.mock.callCount(),1);
-  assert.deepEqual(filtro.procesarDesde,lead.procesarDesde);
+  assert.equal(filtro.reservaAsistencia,lead.reservaAsistencia);
+  assert.ok(filtro.procesarDesde.$gt instanceof Date);
   assert.equal(cambio.$set.asistencia.origen,'ollama');
-  assert.deepEqual(cambio.$unset,{procesarDesde:1});
+  assert.deepEqual(cambio.$unset,{procesarDesde:1,reservaAsistencia:1});
 });
