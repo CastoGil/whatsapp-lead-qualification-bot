@@ -26,14 +26,6 @@ export function verificarWebhook(req: Request, res: Response): void {
 async function responderMensajeEntrante(
   mensaje: MensajeEntrante
 ): Promise<void> {
-  console.log("📩 Mensaje de WhatsApp procesado:", {
-    id: mensaje.id,
-    telefono: mensaje.telefono,
-    nombre: mensaje.nombre,
-    texto: mensaje.texto,
-    fecha: mensaje.fecha.toISOString(),
-    phoneNumberId: mensaje.phoneNumberId
-  });
 
   try {
     const textoRespuesta =

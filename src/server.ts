@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { iniciarAsistente } from "./services/assistant-worker.js";
 import { app } from "./app.js";
 import {
   conectarBaseDatos,
@@ -10,6 +11,7 @@ async function iniciarServidor(): Promise<void> {
   try {
     await conectarBaseDatos();
 
+    const detener = iniciarAsistente();
     const servidor = app.listen(env.puerto, () => {
       console.log(
         `🚀 Servidor activo en http://localhost:${env.puerto}`
@@ -20,6 +22,7 @@ async function iniciarServidor(): Promise<void> {
       console.log(`\n🛑 Señal ${señal} recibida. Cerrando servidor...`);
 
       servidor.close(async () => {
+        await detener();
         await desconectarBaseDatos();
         console.log("✅ Servidor cerrado correctamente.");
         process.exit(0);

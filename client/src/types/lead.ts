@@ -15,7 +15,14 @@ export type DatosLead = {
   servicioInteres?: string;
 };
 
+export type Asistencia = {
+  origen: "ollama" | "plantilla";
+  resumen: string;
+  pregunta: string;
+};
+
 export type Lead = {
+  asistencia?: Asistencia;
   id: string;
   telefono: string;
   datos: DatosLead;

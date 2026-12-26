@@ -78,6 +78,7 @@ function coincideConBusqueda(
 function serializarLead(lead: Lead) {
   return {
     id: lead.id,
+    asistencia: lead.asistencia,
     telefono: lead.telefono,
     datos: { ...lead.datos },
     estadoGestion: lead.estadoGestion,

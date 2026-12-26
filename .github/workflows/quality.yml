@@ -1,0 +1,38 @@
+name: Calidad del bot
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm --prefix client run lint
+      - run: npm run build
+      - run: npm run demo:init && docker compose --env-file .env.demo config --quiet
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run demo:init
+      - run: npm run demo:up
+      - run: npm run demo:run
+      - if: always()
+        run: npm run demo:down

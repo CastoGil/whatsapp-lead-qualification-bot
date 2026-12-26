@@ -893,3 +893,19 @@ input:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+.lead-brief {
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 12px 12px 0;
+  background: var(--color-primary-soft);
+  padding: 14px 16px;
+  color: var(--color-navy);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.lead-brief h3, .lead-brief strong {
+  font-size: 0.8rem;
+  color: var(--color-primary-dark);
+  margin: 0;
+}
+.lead-brief p { margin: 4px 0 10px; }

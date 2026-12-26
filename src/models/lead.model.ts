@@ -83,6 +83,14 @@ const leadSchema = new Schema<NuevoLead>(
       required: true,
       default: Date.now
     },
+    procesarDesde: { type: Date, index: true, sparse: true },
+    asistencia: {
+      type: new Schema({
+        origen: { type: String, enum: ["ollama", "plantilla"], required: true },
+        resumen: { type: String, maxlength: 240, required: true },
+        pregunta: { type: String, maxlength: 180, required: true }
+      }, { _id: false })
+    },
     contactadoEn: {
       type: Date
     }

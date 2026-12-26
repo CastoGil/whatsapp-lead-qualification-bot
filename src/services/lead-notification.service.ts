@@ -107,6 +107,7 @@ async function notificarPorCorreo(
 export async function notificarNuevoLead(
   conversacion: Conversacion
 ): Promise<void> {
+  if (process.env.LOCAL_DEMO === "true") return;
   const resumen = crearResumenLead(conversacion);
   const canales = ["WhatsApp", "correo"] as const;
 

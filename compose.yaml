@@ -1,0 +1,95 @@
+name: whatsapp-brief
+services:
+  db:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: demo
+      MONGO_INITDB_ROOT_PASSWORD: ${DEMO_DB_PASSWORD:?Ejecutar npm run demo:init}
+    volumes: [data:/data/db]
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  model:
+    image: ollama/ollama:0.40.26
+    volumes: [models:/root/.ollama]
+    entrypoint: ["/bin/sh", "-ec"]
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_NO_CLOUD: "1"
+    command:
+      - |
+        ollama serve &
+        pid=$$!
+        trap 'kill "$$pid" || true' EXIT
+        until ollama list >/dev/null 2>&1; do kill -0 "$$pid"; sleep 1; done
+        ollama show qwen2.5:1.5b >/dev/null 2>&1 || ollama pull qwen2.5:1.5b
+  ollama:
+    image: ollama/ollama:0.40.26
+    networks: [private]
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_HOST: 0.0.0.0:11434
+    volumes: [models:/root/.ollama]
+    depends_on:
+      model: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "ollama", "show", "qwen2.5:1.5b"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.20
+    networks: [private]
+    environment:
+      N8N_ENCRYPTION_KEY: ${DEMO_N8N_KEY:?Falta la clave local}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+    volumes: ["./automation/lead-brief.json:/workflow.json:ro"]
+    tmpfs: ["/home/node/.n8n:uid=1000,gid=1000,mode=0700"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        n8n import:workflow --input=/workflow.json
+        n8n publish:workflow --id=LeadBriefLocal01
+        exec n8n start
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  bot:
+    build: .
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [private, dashboard]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      LOCAL_DEMO: "true"
+      LOCAL_AI: "true"
+      VERIFY_TOKEN: simulated
+      WHATSAPP_ACCESS_TOKEN: simulated
+      WHATSAPP_PHONE_NUMBER_ID: simulated
+      MONGODB_URI: mongodb://db:27017
+      MONGODB_USERNAME: demo
+      MONGODB_PASSWORD: ${DEMO_DB_PASSWORD}
+      MONGODB_DB_NAME: sandbox_leads
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Falta la contraseña local}
+      ADMIN_SESSION_SECRET: ${DEMO_SESSION:?Falta el secreto local}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+networks:
+  private: { internal: true }
+  dashboard: {}
+volumes:
+  data: {}
+  models: {}
