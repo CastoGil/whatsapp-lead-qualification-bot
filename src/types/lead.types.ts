@@ -4,7 +4,14 @@ export type EstadoGestionLead =
   | "pendiente"
   | "contactado";
 
+export type Asistencia = {
+  origen: "ollama" | "plantilla";
+  resumen: string;
+  pregunta: string;
+};
+
 export type Lead = {
+  asistencia?: Asistencia;
   id: string;
   telefono: string;
   datos: DatosLead;
@@ -15,4 +22,6 @@ export type Lead = {
   contactadoEn?: Date;
 };
 
-export type NuevoLead = Omit<Lead, "id">;
+export type NuevoLead = Omit<Lead, "id"> & {
+  procesarDesde?: Date;
+};

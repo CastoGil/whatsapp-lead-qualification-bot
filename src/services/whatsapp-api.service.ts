@@ -38,6 +38,7 @@ export async function enviarMensajeTexto({
   texto,
   phoneNumberId = env.phoneNumberIdWhatsApp
 }: ParametrosMensajeTexto): Promise<string> {
+  if (process.env.LOCAL_DEMO === "true") return "simulado";
   const numeroDestino = normalizarNumeroDestino(destinatario);
   const contenido = texto.trim();
   const numeroEmisorId = phoneNumberId.trim();

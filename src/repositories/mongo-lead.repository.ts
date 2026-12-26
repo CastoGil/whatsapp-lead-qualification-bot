@@ -15,6 +15,7 @@ function convertirLead(
   const objeto = documento.toObject();
 
   return {
+    asistencia: objeto.asistencia,
     id: documento._id.toString(),
     telefono: objeto.telefono,
     datos: { ...objeto.datos },
@@ -43,6 +44,7 @@ export async function guardarLeadCalificadoMongo(
         actualizadoEn: ahora
       },
       $setOnInsert: {
+        ...(process.env.LOCAL_AI === "true" ? { procesarDesde: ahora } : {}),
         telefono: conversacion.telefono,
         estadoGestion: "pendiente",
         conversacionCreadaEn: conversacion.creadaEn,

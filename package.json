@@ -13,7 +13,12 @@
     "dev:client": "npm --prefix client run dev",
     "build:client": "npm --prefix client run build",
     "build:server": "tsc",
-    "postinstall": "npm --prefix client ci --include=dev"
+    "postinstall": "npm --prefix client ci --include=dev",
+    "test": "node --import tsx --test tests/*.test.mjs",
+    "demo:init": "node automation/setup.mjs",
+    "demo:up": "docker compose --env-file .env.demo up --build -d --wait",
+    "demo:run": "docker compose --env-file .env.demo exec -T bot node dist/scripts/demo.js",
+    "demo:down": "docker compose --env-file .env.demo down"
   },
   "keywords": [],
   "author": "",

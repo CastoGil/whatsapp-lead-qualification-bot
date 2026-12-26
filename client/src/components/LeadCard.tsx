@@ -169,6 +169,16 @@ export function LeadCard({
         </strong>
       </section>
 
+      {lead.asistencia && (
+        <section className="lead-brief" aria-label="Guía para el asesor">
+          <h3>{lead.asistencia.origen === "ollama" ? "IA local · Ollama" : "Guía predefinida"}</h3>
+          <p>{lead.asistencia.resumen}</p>
+          <strong>Pregunta sugerida</strong>
+          <p>{lead.asistencia.pregunta}</p>
+          <small>Revisar antes de contactar. Sin envío automático.</small>
+        </section>
+      )}
+
       <footer className="lead-card__footer">
         <div className="lead-card__date">
           <Calendar size={16} />

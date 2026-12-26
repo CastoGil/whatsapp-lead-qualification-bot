@@ -1,0 +1,41 @@
+{
+  "id": "LeadBriefLocal01",
+  "name": "Guía local para el asesor",
+  "active": false,
+  "settings": { "executionOrder": "v1", "executionTimeout": 88 },
+  "nodes": [
+    {
+      "id": "458bd38d-2ec1-4c7f-8af8-918a930f5eff",
+      "name": "Consulta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "730446b2-7740-42b0-8925-3e29bcfe6e53",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-brief",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      }
+    },
+    {
+      "id": "d89150d0-faaf-4c9f-851c-2198dd679292",
+      "name": "Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [300, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:1.5b', stream: false, system: 'Eres asesor de orientación profesional. Devuelve JSON en español. El campo resumen es una oración afirmativa en tercera persona que describe el servicio solicitado y la situación laboral, sin inferir otros datos. El campo pregunta es una pregunta breve dirigida al cliente en segunda persona sobre un dato que falta. Sin enlaces, datos personales ni promesas. Ejemplo de salida para consultoría: resumen = La persona trabaja por cuenta propia y solicita consultoría de gestión. pregunta = ¿Qué aspecto de tu negocio quieres mejorar?', prompt: JSON.stringify({ servicio: $json.body.servicio, situacion: $json.body.situacion }), options: { temperature: 0, num_predict: 180 }, format: { type: 'object', properties: { resumen: { type: 'string' }, pregunta: { type: 'string' } }, required: ['resumen','pregunta'], additionalProperties: false } }) }}",
+        "options": { "timeout": 85000 }
+      }
+    }
+  ],
+  "connections": {
+    "Consulta": { "main": [[{ "node": "Ollama", "type": "main", "index": 0 }]] }
+  }
+}
