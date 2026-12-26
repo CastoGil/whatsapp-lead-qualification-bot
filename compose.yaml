@@ -45,16 +45,26 @@ services:
     networks: [private]
     environment:
       N8N_ENCRYPTION_KEY: ${DEMO_N8N_KEY:?Falta la clave local}
+      LOCAL_AI_WEBHOOK_TOKEN: ${DEMO_N8N_WEBHOOK_TOKEN:?Ejecutar npm run demo:init}
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
       N8N_TEMPLATES_ENABLED: "false"
       EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
       EXECUTIONS_DATA_SAVE_ON_ERROR: none
-    volumes: ["./automation/lead-brief.json:/workflow.json:ro"]
+      EXECUTIONS_DATA_SAVE_ON_PROGRESS: "false"
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+    volumes:
+      - ./automation/lead-brief.json:/workflow.json:ro
+      - ./automation/n8n-credential.mjs:/n8n-credential.mjs:ro
     tmpfs: ["/home/node/.n8n:uid=1000,gid=1000,mode=0700"]
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
+        credential=$$(mktemp -d /home/node/.n8n/import.XXXXXX)
+        trap 'rm -rf "$$credential"' EXIT
+        node /n8n-credential.mjs "$$credential/header.json"
+        n8n import:credentials --input="$$credential/header.json"
+        rm -rf "$$credential"
         n8n import:workflow --input=/workflow.json
         n8n publish:workflow --id=LeadBriefLocal01
         exec n8n start
@@ -72,6 +82,7 @@ services:
     environment:
       LOCAL_DEMO: "true"
       LOCAL_AI: "true"
+      LOCAL_AI_WEBHOOK_TOKEN: ${DEMO_N8N_WEBHOOK_TOKEN:?Ejecutar npm run demo:init}
       VERIFY_TOKEN: simulated
       WHATSAPP_ACCESS_TOKEN: simulated
       WHATSAPP_PHONE_NUMBER_ID: simulated

@@ -24,4 +24,5 @@ export type Lead = {
 
 export type NuevoLead = Omit<Lead, "id"> & {
   procesarDesde?: Date;
+  reservaAsistencia?: string;
 };

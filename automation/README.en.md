@@ -16,10 +16,10 @@ Open [the dashboard](http://localhost:3000/admin/) as `admin` with the generated
 
 ## Engineering decisions
 
-- The chat does not wait for inference. A single MongoDB upsert creates the lead and queues processing. A two-minute lease recovers interrupted jobs.
+- The chat does not wait for inference. A single MongoDB upsert creates the lead and queues processing. A two-minute lease recovers interrupted jobs. Only the holder of the current, unexpired lease can persist a result.
 - Model input excludes names, raw messages, phone numbers, ages and locations. Only known menu values are accepted. The model cannot send messages or rank applicants.
-- The [n8n workflow](lead-brief.json) requests structured JSON. The [validator](../src/services/assistant.ts) checks the output and returns a labeled template on failure. Human review remains necessary.
+- The [n8n workflow](lead-brief.json) requires a dedicated local credential and requests structured JSON. The [validator](../src/services/assistant.ts) limits the response size, checks its contents and returns a labeled template on failure. Human review remains necessary.
 - Docker publishes only the application on loopback. The model download is separate from inference. The demo disables outbound WhatsApp and email delivery.
-- Run `npm ci`, `npm test` and `npm run build` to exercise the API, conversation flow, fallback, data minimization and concurrency with test doubles. The Compose smoke test uses real services and synthetic data.
+- Run `npm ci`, `npm test` and `npm run build` to exercise the API, conversation flow, fallback and data minimization. Run `TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm run test:mongo` against a disposable local database to verify concurrency and lease recovery with actual MongoDB. The Compose smoke test uses real services and synthetic data.
 
 This project is a local demonstration. Before exposing the original WhatsApp endpoint, implement Meta signature verification and event deduplication and define data retention rules.

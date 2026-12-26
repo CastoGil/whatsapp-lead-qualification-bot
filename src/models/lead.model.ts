@@ -84,6 +84,7 @@ const leadSchema = new Schema<NuevoLead>(
       default: Date.now
     },
     procesarDesde: { type: Date, index: true, sparse: true },
+    reservaAsistencia: String,
     asistencia: {
       type: new Schema({
         origen: { type: String, enum: ["ollama", "plantilla"], required: true },

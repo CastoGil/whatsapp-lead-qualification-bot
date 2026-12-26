@@ -15,6 +15,11 @@ import {
 export const adminApiRouter =
   Router();
 
+adminApiRouter.use((_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
 adminApiRouter.get(
   "/auth/session",
   consultarSesionAdmin

@@ -11,6 +11,14 @@ if (process.env.LOCAL_DEMO !== "true" || process.env.LOCAL_AI !== "true" ||
 
 await conectarBaseDatos();
 try {
+  const sinCredencial = await fetch("http://n8n:5678/webhook/lead-brief", {
+    method: "POST", signal: AbortSignal.timeout(5000),
+    headers: { "Content-Type": "application/json" }, body: "{}"
+  });
+  await sinCredencial.body?.cancel();
+  if (sinCredencial.status !== 401 && sinCredencial.status !== 403) {
+    throw new Error(`El webhook n8n debe requerir credencial. HTTP ${sinCredencial.status}.`);
+  }
   const telefono = "000" + Date.now();
   for (const texto of ["Hola", "1", "Alex Demo", "26", "3", "Argentina", "1"]) {
     const respuesta = await procesarMensajeConversacion({
